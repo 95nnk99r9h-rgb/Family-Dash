@@ -609,6 +609,8 @@ label.lbl, .lbl-t { display: block; font-size: 13px; font-weight: 500; color: va
     top: auto; bottom: calc(10px + var(--safe-b)); left: 50%; transform: translateX(-50%); width: min(620px, calc(100vw - 16px));
     flex-direction: row; gap: 0; padding: 5px; border-radius: 22px; overflow: visible; box-shadow: var(--schatten), 0 10px 34px rgba(20, 20, 30, .16);
   }
+  .leiste { transition: opacity .2s; }
+  [data-tastatur] .leiste { visibility: hidden; opacity: 0; transition: none; } /* siehe js/keyboard.js */
   .marke, .leiste-fuss, .leiste-griff { display: none; }
   .nav-item { flex: 1 1 0; min-width: 0; min-height: 52px; flex-direction: column; justify-content: center; gap: 2px; padding: 4px 0; border-radius: 17px; font-size: 10px; letter-spacing: -.01em; }
   .nav-item .ic { width: 21px; height: 21px; }

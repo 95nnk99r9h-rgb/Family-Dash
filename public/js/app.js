@@ -2,6 +2,7 @@
 import { icon } from './icons.js';
 import { api, LOCAL } from './api.js';
 import { applySchema } from './theme.js';
+import { initKeyboard } from './keyboard.js';
 import { setFamily, toast, sheet } from './ui.js';
 import { ymd, lsGet, lsSet } from './util.js';
 
@@ -154,6 +155,7 @@ document.addEventListener('visibilitychange', () => {
 // ---------- Start ----------
 
 applySchema();
+initKeyboard();
 setFamily(lsGet('fd-family', 'Familie'));
 render(parse());
 checkRev();

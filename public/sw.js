@@ -1,8 +1,8 @@
 // Service Worker: App-Shell offline verfügbar machen.
-const VERSION = 'fd-v4';
+const VERSION = 'fd-v5';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'fonts/outfit-latin-wght-normal.woff2', 'fonts/outfit-latin-ext-wght-normal.woff2',
-  'js/app.js', 'js/api.js', 'js/theme.js', 'js/icons.js', 'js/ui.js', 'js/util.js', 'js/packing.js', 'js/data-api.js', 'js/local.js', 'js/weather.js',
+  'js/app.js', 'js/api.js', 'js/theme.js', 'js/keyboard.js', 'js/icons.js', 'js/ui.js', 'js/util.js', 'js/packing.js', 'js/data-api.js', 'js/local.js', 'js/weather.js',
   'js/views/home.js', 'js/views/calendar.js', 'js/views/weather.js', 'js/views/todo.js',
   'js/views/meals.js', 'js/views/shopping.js', 'js/views/packing.js', 'js/views/settings.js', 'js/views/shared.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
