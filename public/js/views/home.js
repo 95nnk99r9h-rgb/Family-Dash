@@ -1,9 +1,11 @@
-// Startseite: Wetter, heutige Termine, Vorschau morgen, To-dos, Essensplan, Einkaufsliste.
+// Startseite: Wetter, heutige Termine, Vorschau morgen, To-dos, Essensplan, Einkaufsliste, Packliste.
 import { icon, weatherIcon } from '../icons.js';
 import { api, cachedGet } from '../api.js';
 import { getWeather, describe, nextHours, daily, round, LOCATION } from '../weather.js';
 import { esc, ymd, addDays, fmt, greeting, lsGet, lsSet, startOfDay } from '../util.js';
 import { itemEmoji } from '../ui.js';
+import { progress } from '../packing.js';
+import { listColor } from './packing.js';
 import { eventRow, eventsFor, calendarHint, errorBox } from './shared.js';
 
 const skel = '<div class="skel w80"></div><div class="skel w60"></div><div class="skel w40"></div>';
@@ -39,7 +41,9 @@ export default {
         ${card('todo', 't-todo', 'todo', 'To-dos', '', skel, 's-4 c-todo', '<span class="badge" data-count hidden></span>')}
         ${card('essen', 't-meals', 'meals', 'Essensplan', 'Heute & morgen', skel, 's-4 c-meals')}
         ${card('einkauf', 't-shop', 'cart', 'Einkaufsliste', 'Bring!', skel, 's-4 c-shop', '<span class="badge" data-count hidden></span>')}
+        ${card('packen', 't-pack', 'pack', 'Packliste', '', '', 's-12 c-pack')}
       </div>`;
+    root.querySelector('.c-pack').hidden = true; // erscheint erst, wenn es etwas zu packen gibt
     [...root.querySelectorAll('.grid > .card')].forEach((c, i) => c.style.setProperty('--i', i + 1));
     const $ = s => root.querySelector(s);
     const body = s => $(s + ' .card-body');
@@ -223,8 +227,22 @@ export default {
       catch (err) { ctx.toast(err.message, { error: true }); }
     });
 
-    loadWeather(); loadCalendar(); loadTodos(); loadMeals(); loadShop();
-    ctx.onRemote(() => { if (!root.querySelector('.c-todo input')?.matches(':focus')) loadTodos(); loadMeals(); });
+    // ---- Packliste ----
+    async function loadPacking() {
+      try {
+        const { title, lists } = await cachedGet('/packing');
+        const all = progress(lists.flatMap(l => l.items));
+        $('.c-pack').hidden = !all.total;
+        $('.c-pack [data-sub]').textContent = [title, `${all.done} von ${all.total} gepackt`].filter(Boolean).join(' · ');
+        body('.c-pack').innerHTML = `<div class="pack-mini">${lists.map((l, i) => {
+          const p = progress(l.items);
+          return `<div style="--lc:${listColor(i)}"><span>${esc(l.name)}</span><small>${p.done}/${p.total}</small><div class="progress"><i style="width:${p.pct}%"></i></div></div>`;
+        }).join('')}</div>`;
+      } catch { $('.c-pack').hidden = true; }
+    }
+
+    loadWeather(); loadCalendar(); loadTodos(); loadMeals(); loadShop(); loadPacking();
+    ctx.onRemote(() => { if (!root.querySelector('.c-todo input')?.matches(':focus')) loadTodos(); loadMeals(); loadPacking(); });
     ctx.every(60 * 1000, () => { if (!root.querySelector('.c-shop input')?.matches(':focus')) loadShop(); });
     ctx.every(5 * 60 * 1000, () => { loadCalendar(); });
     ctx.every(10 * 60 * 1000, () => loadWeather());

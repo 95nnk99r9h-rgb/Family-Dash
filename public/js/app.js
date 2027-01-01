@@ -11,6 +11,7 @@ import weather from './views/weather.js';
 import todo from './views/todo.js';
 import meals from './views/meals.js';
 import shopping from './views/shopping.js';
+import packing from './views/packing.js';
 import settings from './views/settings.js';
 
 const ROUTES = [
@@ -20,6 +21,7 @@ const ROUTES = [
   { path: 'todo', label: 'To-dos', icon: 'todo', view: todo },
   { path: 'essen', label: 'Essen', icon: 'meals', view: meals },
   { path: 'einkauf', label: 'Einkauf', icon: 'cart', view: shopping },
+  { path: 'packen', label: 'Packen', icon: 'pack', view: packing },
   { path: 'einstellungen', label: 'Mehr', icon: 'settings', view: settings },
 ];
 

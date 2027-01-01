@@ -1,6 +1,6 @@
 // Family Dash – Server (ohne externe Abhängigkeiten)
 // Liefert die PWA aus und stellt eine kleine API bereit:
-//   /api/todos, /api/meals, /api/calendar, /api/bring, /api/settings, /api/rev
+//   /api/todos, /api/meals, /api/packing, /api/calendar, /api/bring, /api/settings, /api/rev
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,6 +10,7 @@ import * as store from './lib/store.js';
 import * as bring from './lib/bring.js';
 import { parseICS, expandCalendar, ymdToDn, DEFAULT_TZ } from './lib/ics.js';
 import { demoIcs, demoBring } from './lib/demo.js';
+import { parseEntry, parseList, setDone, setPacked, setTarget, toCount } from './public/js/packing.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
@@ -135,6 +136,120 @@ async function bringList() {
   return bring.getList(c, c.listUuid);
 }
 
+// ---------- Packlisten ----------
+
+const newList = name => ({ id: crypto.randomUUID(), name, items: [] });
+const sameName = (a, b) => a.toLocaleLowerCase('de') === b.toLocaleLowerCase('de');
+
+/** Übernimmt gelesene Listen; gleichnamige Listen und Einträge werden aktualisiert statt doppelt angelegt. */
+function importPacking({ title, lists }) {
+  store.mutate(d => {
+    if (title) d.packing.title = title;
+    for (const src of lists) {
+      let list = d.packing.lists.find(l => sameName(l.name, src.name));
+      if (!list) d.packing.lists.push(list = newList(src.name));
+      for (const it of src.items) {
+        const old = list.items.find(x => sameName(x.name, it.name));
+        if (old) Object.assign(old, it);
+        else list.items.push({ id: crypto.randomUUID(), ...it });
+      }
+    }
+  });
+}
+
+/** Liefert true, wenn die Anfrage zu den Packlisten gehörte. */
+async function packingApi(req, res, p) {
+  const m = req.method;
+  const pk = store.get().packing;
+  const all = () => ({ title: pk.title, lists: pk.lists });
+
+  if (p === '/packing') {
+    if (m === 'GET') return send(res, 200, all()), true;
+    if (m === 'PUT') {
+      const b = await readBody(req);
+      store.mutate(() => { pk.title = str(b.title, 60); });
+      return send(res, 200, all()), true;
+    }
+    if (m === 'DELETE') {
+      store.mutate(() => { pk.title = ''; pk.lists = []; });
+      return send(res, 200, all()), true;
+    }
+  }
+  if (p === '/packing/import' && m === 'POST') {
+    const parsed = parseList((await readBody(req)).text);
+    if (!parsed.lists.length) throw new HttpError(400, 'Im Text wurden keine Einträge gefunden');
+    importPacking(parsed);
+    return send(res, 200, all()), true;
+  }
+  // Alles wieder auf „nicht gepackt“ – für eine Liste (listId) oder alle
+  if (p === '/packing/reset' && m === 'POST') {
+    const { listId } = await readBody(req);
+    store.mutate(() => {
+      for (const l of pk.lists) if (!listId || l.id === listId) for (const i of l.items) { i.packed = 0; i.done = false; }
+    });
+    return send(res, 200, all()), true;
+  }
+  if (p === '/packing/lists' && m === 'POST') {
+    const name = str((await readBody(req)).name, 60);
+    if (!name) throw new HttpError(400, 'Name fehlt');
+    const list = newList(name);
+    store.mutate(() => pk.lists.push(list));
+    return send(res, 201, list), true;
+  }
+
+  let mm = /^\/packing\/lists\/([\w-]+)(\/items)?$/.exec(p);
+  if (mm) {
+    const list = pk.lists.find(l => l.id === mm[1]);
+    if (!list) throw new HttpError(404, 'Liste nicht gefunden');
+    if (mm[2] && m === 'POST') {
+      const b = await readBody(req);
+      const item = { id: crypto.randomUUID(), ...parseEntry(str(b.name, 200)), done: false };
+      if (!item.name) throw new HttpError(400, 'Name fehlt');
+      if (b.target !== undefined) item.target = toCount(b.target, 1);
+      setPacked(item, item.packed);
+      store.mutate(() => list.items.push(item));
+      return send(res, 201, item), true;
+    }
+    if (!mm[2] && m === 'PATCH') {
+      const name = str((await readBody(req)).name, 60);
+      if (!name) throw new HttpError(400, 'Name fehlt');
+      store.mutate(() => { list.name = name; });
+      return send(res, 200, list), true;
+    }
+    if (!mm[2] && m === 'DELETE') {
+      store.mutate(() => { pk.lists = pk.lists.filter(l => l !== list); });
+      return send(res, 200, { ok: true }), true;
+    }
+  }
+
+  mm = /^\/packing\/items\/([\w-]+)$/.exec(p);
+  if (mm) {
+    const list = pk.lists.find(l => l.items.some(i => i.id === mm[1]));
+    if (!list) throw new HttpError(404, 'Eintrag nicht gefunden');
+    const item = list.items.find(i => i.id === mm[1]);
+    if (m === 'PATCH') {
+      const b = await readBody(req);
+      const dest = b.listId === undefined ? list : pk.lists.find(l => l.id === b.listId);
+      if (!dest) throw new HttpError(404, 'Liste nicht gefunden');
+      store.mutate(() => {
+        if (str(b.name, 120)) item.name = str(b.name, 120);
+        if (b.target !== undefined) setTarget(item, b.target);
+        if (b.packed !== undefined) setPacked(item, b.packed);
+        // „delta“ statt fester Zahl: gleichzeitiges Packen auf zwei Geräten geht nicht verloren
+        if (b.delta !== undefined) setPacked(item, item.packed + (Number(b.delta) || 0));
+        if (typeof b.done === 'boolean') setDone(item, b.done);
+        if (dest !== list) { list.items = list.items.filter(i => i !== item); dest.items.push(item); }
+      });
+      return send(res, 200, item), true;
+    }
+    if (m === 'DELETE') {
+      store.mutate(() => { list.items = list.items.filter(i => i !== item); });
+      return send(res, 200, { ok: true }), true;
+    }
+  }
+  return false;
+}
+
 // ---------- API ----------
 
 async function api(req, res, url) {
@@ -199,6 +314,9 @@ async function api(req, res, url) {
     });
     return send(res, 200, { date: mm[1], meal: store.get().meals[mm[1]] || {} });
   }
+
+  // Packlisten
+  if (p.startsWith('/packing') && await packingApi(req, res, p)) return;
 
   // Kalender
   if (p === '/calendar' && m === 'GET') {
@@ -329,6 +447,13 @@ const server = http.createServer(async (req, res) => {
     send(res, status, { error: e.message || 'Serverfehler' });
   }
 });
+
+// Liegt eine packliste.txt im Datenordner, wird sie einmalig übernommen (gelöschte Listen kommen nicht zurück)
+if (!store.get().packing) {
+  store.get().packing = { title: '', lists: [] };
+  const parsed = parseList(store.packingText());
+  if (parsed.lists.length) importPacking(parsed);
+}
 
 server.listen(PORT, () => {
   console.log(`Family Dash läuft auf http://localhost:${PORT}${DEMO ? '  (Demo-Modus)' : ''}`);

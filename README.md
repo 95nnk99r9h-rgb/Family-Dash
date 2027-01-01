@@ -10,8 +10,9 @@ Ein Familien-Dashboard als **PWA für iPad und iPhone** im Liquid-Glass-Design: 
 | **To-dos** | Einfache eigene Liste: hinzufügen, abhaken, doppelt tippen zum Bearbeiten, löschen. Ohne Zuweisung und ohne Frist |
 | **Essensplan** | Wochenplan mit Mittag & Abend, Vorschläge aus früheren Gerichten, Zutaten mit einem Tipp auf die Bring!-Liste |
 | **Einkaufsliste** | Live-Synchronisation mit **Bring!**: Artikel hinzufügen, abhaken, „Zuletzt verwendet“ wieder hinzufügen |
+| **Packliste** | Eigene Liste je Familienmitglied mit Soll-Anzahl und „schon gepackt“, Anpassen per −/+, Fortschritt je Person, Import aus Text (z. B. Apple Notizen) |
 
-To-dos und Essensplan liegen auf dem Server, damit iPad und iPhones dieselben Daten sehen. Änderungen erscheinen auf allen Geräten nach spätestens 15 Sekunden.
+To-dos, Essensplan und Packlisten liegen auf dem Server, damit iPad und iPhones dieselben Daten sehen. Änderungen erscheinen auf allen Geräten nach spätestens 15 Sekunden.
 
 ## Schnellstart
 
@@ -20,7 +21,7 @@ Voraussetzung ist Node.js 18 oder neuer. Es gibt keine weiteren Abhängigkeiten.
 ```bash
 npm run demo     # mit Beispielterminen & Beispiel-Einkaufsliste
 npm start        # normaler Betrieb → http://localhost:8080
-npm test         # Tests für den Kalender-Parser
+npm test         # Tests (Kalender-Parser, Bring!, Packliste)
 ```
 
 ### Mit Docker (z. B. auf NAS oder Raspberry Pi)
@@ -52,6 +53,25 @@ E-Mail und Passwort eures Bring!-Kontos eintragen und auf **Verbinden** tippen. 
 
 ### Als App installieren (iPhone/iPad)
 Die Seite in **Safari** öffnen, auf **Teilen** tippen und **Zum Home-Bildschirm** wählen. Die App startet dann im Vollbild. Für den Offline-Modus (Service Worker) muss die Seite über **HTTPS** erreichbar sein.
+
+### Packliste aus einer Notiz übernehmen
+Unter **Packen → Text einfügen** den Text der Notiz einfügen. Jede Überschrift wird eine eigene Liste, die Zahl vorne ist das Soll, die Zahl hinten die schon gepackte Anzahl:
+
+```
+Packliste Skiurlaub
+
+Mia:
+- [ ] 7 Socken 2
+- [x] Skihandschuhe
+
+Allgemein:
+- [ ] Ausweise
+```
+
+- Alternativ den Text als `data/packliste.txt` ablegen: Er wird beim ersten Start einmalig übernommen. Die Datei bleibt auf dem Server und wird von Git ignoriert.
+- Ohne Zahl vorne gilt Soll = 1. Ist die Soll-Anzahl erreicht, wird der Eintrag automatisch abgehakt.
+- Abhaken geht auch vorher („6 von 7 reichen“), die Anzahl bleibt dann stehen.
+- Beim erneuten Einfügen werden gleichnamige Einträge aktualisiert, nicht verdoppelt.
 
 ## Betrieb & Sicherheit
 
