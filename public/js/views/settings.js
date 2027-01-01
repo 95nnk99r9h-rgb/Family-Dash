@@ -1,6 +1,6 @@
 // Einstellungen: Familienname, Apple-Kalender, Bring!, Hintergrund, Installation.
 import { icon } from '../icons.js';
-import { api } from '../api.js';
+import { api, LOCAL } from '../api.js';
 import { esc, lsSet } from '../util.js';
 import { pageHead, busy } from '../ui.js';
 import { bgSettings, applyBackground, setCustomImage, PALETTE_NAMES, previewUrl } from '../bg.js';
@@ -15,14 +15,17 @@ export default {
     let calendars = s.calendars.map(c => ({ ...c }));
 
     root.innerHTML = `
-      ${pageHead({ title: 'Einstellungen', sub: s.demo ? 'Demo-Modus aktiv – Beispieldaten werden angezeigt' : 'Verbindungen & Aussehen', icon: 'settings', tone: 't-settings' })}
+      ${pageHead({ title: 'Einstellungen', sub: s.demo ? 'Demo-Modus aktiv – Beispieldaten werden angezeigt' : LOCAL ? 'Ohne Server – Daten nur auf diesem Gerät' : 'Verbindungen & Aussehen', icon: 'settings', tone: 't-settings' })}
       <div class="settings">
         <div class="stack" style="gap:18px">
           ${s.pinRequired ? `<section class="card glass"><h2><span class="chip t-settings">${icon('lock')}</span>Admin-PIN</h2>
             <p class="hint">Zum Ändern der Einstellungen ist eine PIN nötig.</p>
             <div class="row" style="margin-top:10px"><input class="field grow" type="password" inputmode="numeric" data-pin placeholder="PIN" value="${esc(sessionStorage.getItem('fd-pin') || '')}"></div></section>` : ''}
 
-          <section class="card glass" data-hero>
+          ${LOCAL ? `<section class="card glass"><h2><span class="chip t-settings">${icon('info')}</span>Ohne Server</h2>
+            <p class="hint" style="font-size:14px">To-dos, Essensplan und Packliste werden nur auf diesem Gerät gespeichert und nicht mit anderen Geräten abgeglichen. Kalender und Bring! brauchen den Family-Dash-Server.</p>
+            <p class="hint" style="font-size:14px">Wichtig auf iPhone und iPad: zuerst <b>zum Home-Bildschirm</b> hinzufügen und dann dort eintragen. Safari kann Daten nach 7 Tagen ohne Besuch löschen.</p></section>` : ''}
+          <section class="card glass" data-hero ${LOCAL ? 'hidden' : ''}>
             <h2><span class="chip t-cal">${icon('calendar')}</span>Apple-Kalender</h2>
             <p class="hint">Die Termine werden aus eurem iCloud-Kalender gelesen. Neue Termine tragt ihr wie gewohnt im iPhone-Kalender ein.</p>
             <div data-cals></div>
@@ -42,7 +45,7 @@ export default {
             </details>`}
           </section>
 
-          <section class="card glass">
+          <section class="card glass" ${LOCAL ? 'hidden' : ''}>
             <h2><span class="chip t-shop">${icon('cart')}</span>Bring! Einkaufsliste <span class="grow"></span><span class="status" data-bring-status><i></i>…</span></h2>
             ${s.envBring ? `<p class="hint">${icon('info', 'inline')} Zugangsdaten sind per Server-Variablen festgelegt.</p>` : `
             <p class="hint">Mit eurem Bring!-Konto anmelden. Das Passwort bleibt auf eurem Server und wird nie im Browser angezeigt.</p>

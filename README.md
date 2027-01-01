@@ -73,6 +73,12 @@ Allgemein:
 - Abhaken geht auch vorher („6 von 7 reichen“), die Anzahl bleibt dann stehen.
 - Beim erneuten Einfügen werden gleichnamige Einträge aktualisiert, nicht verdoppelt.
 
+## Ohne Server: GitHub Pages
+Die App läuft auch direkt unter `https://<name>.github.io/<repo>/` (Pages-Quelle: Branch, Ordner `/`). Dann gilt:
+- To-dos, Essensplan und Packliste werden **nur auf dem jeweiligen Gerät** gespeichert, ohne Abgleich zwischen Geräten.
+- Wetter funktioniert, Kalender und Bring! brauchen den Server.
+- Auf iPhone/iPad zuerst **zum Home-Bildschirm** hinzufügen und dann dort eintragen. Safari kann Daten sonst nach 7 Tagen ohne Besuch löschen.
+
 ## Betrieb & Sicherheit
 
 Family Dash hat keine Benutzeranmeldung und ist fürs Heimnetz gedacht. Empfehlungen:
@@ -85,6 +91,7 @@ Family Dash hat keine Benutzeranmeldung und ist fürs Heimnetz gedacht. Empfehlu
 server.js            HTTP-Server + API (ohne Abhängigkeiten)
 lib/ics.js           iCalendar-Parser inkl. Serientermine & Zeitzonen
 lib/bring.js         Bring!-Anbindung
+public/js/data-api.js  To-dos, Essensplan, Packlisten (Server und Browser)
 lib/store.js         JSON-Speicher (data/db.json)
 lib/demo.js          Beispieldaten für DEMO=1
 public/              PWA (Vanilla-JS-Module, CSS, Service Worker, Manifest, Icons)

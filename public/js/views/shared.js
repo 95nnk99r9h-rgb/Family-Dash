@@ -1,5 +1,6 @@
 // Gemeinsame Render-Bausteine für mehrere Seiten.
 import { icon } from '../icons.js';
+import { LOCAL } from '../api.js';
 import { esc, eventBounds, eventOnDay, eventTimeLabel } from '../util.js';
 
 export function eventRow(ev, day, i = 0, { detail = false } = {}) {
@@ -22,7 +23,11 @@ export function eventsFor(events, day) {
   return events.filter(ev => eventOnDay(ev, day));
 }
 
+/** Hinweis für Bereiche, die ohne Server (GitHub Pages) nicht verfügbar sind. */
+export const serverHint = what => `<div class="empty">${icon('info')}<span>${what} gibt es nur mit dem Family-Dash-Server zu Hause.</span></div>`;
+
 export function calendarHint(data) {
+  if (LOCAL) return serverHint('Termine');
   if (!data.configured) {
     return `<div class="empty">${icon('link')}<span>Noch kein Kalender verbunden – <a href="#/einstellungen">jetzt in den Einstellungen verknüpfen</a>.</span></div>`;
   }

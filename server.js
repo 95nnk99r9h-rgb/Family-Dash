@@ -10,7 +10,8 @@ import * as store from './lib/store.js';
 import * as bring from './lib/bring.js';
 import { parseICS, expandCalendar, ymdToDn, DEFAULT_TZ } from './lib/ics.js';
 import { demoIcs, demoBring } from './lib/demo.js';
-import { parseEntry, parseList, setDone, setPacked, setTarget, toCount } from './public/js/packing.js';
+import { parseList } from './public/js/packing.js';
+import { HttpError, emptyPacking, handleData, handles, importPacking, str } from './public/js/data-api.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
@@ -23,8 +24,6 @@ const PALETTE = ['#ff6b8b', '#5ac8fa', '#ffcc4d', '#6ee7b7', '#b18cff', '#ff9f5a
 store.load();
 
 // ---------- Hilfen ----------
-
-class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 
 function send(res, status, body, headers = {}) {
   const isBuf = Buffer.isBuffer(body);
@@ -50,7 +49,6 @@ async function readBody(req) {
   catch { throw new HttpError(400, 'Ungültiges JSON'); }
 }
 
-const str = (v, max = 500) => String(v ?? '').trim().slice(0, max);
 const isYmd = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
 
 function todayYmd() {
@@ -136,120 +134,6 @@ async function bringList() {
   return bring.getList(c, c.listUuid);
 }
 
-// ---------- Packlisten ----------
-
-const newList = name => ({ id: crypto.randomUUID(), name, items: [] });
-const sameName = (a, b) => a.toLocaleLowerCase('de') === b.toLocaleLowerCase('de');
-
-/** Übernimmt gelesene Listen; gleichnamige Listen und Einträge werden aktualisiert statt doppelt angelegt. */
-function importPacking({ title, lists }) {
-  store.mutate(d => {
-    if (title) d.packing.title = title;
-    for (const src of lists) {
-      let list = d.packing.lists.find(l => sameName(l.name, src.name));
-      if (!list) d.packing.lists.push(list = newList(src.name));
-      for (const it of src.items) {
-        const old = list.items.find(x => sameName(x.name, it.name));
-        if (old) Object.assign(old, it);
-        else list.items.push({ id: crypto.randomUUID(), ...it });
-      }
-    }
-  });
-}
-
-/** Liefert true, wenn die Anfrage zu den Packlisten gehörte. */
-async function packingApi(req, res, p) {
-  const m = req.method;
-  const pk = store.get().packing;
-  const all = () => ({ title: pk.title, lists: pk.lists });
-
-  if (p === '/packing') {
-    if (m === 'GET') return send(res, 200, all()), true;
-    if (m === 'PUT') {
-      const b = await readBody(req);
-      store.mutate(() => { pk.title = str(b.title, 60); });
-      return send(res, 200, all()), true;
-    }
-    if (m === 'DELETE') {
-      store.mutate(() => { pk.title = ''; pk.lists = []; });
-      return send(res, 200, all()), true;
-    }
-  }
-  if (p === '/packing/import' && m === 'POST') {
-    const parsed = parseList((await readBody(req)).text);
-    if (!parsed.lists.length) throw new HttpError(400, 'Im Text wurden keine Einträge gefunden');
-    importPacking(parsed);
-    return send(res, 200, all()), true;
-  }
-  // Alles wieder auf „nicht gepackt“ – für eine Liste (listId) oder alle
-  if (p === '/packing/reset' && m === 'POST') {
-    const { listId } = await readBody(req);
-    store.mutate(() => {
-      for (const l of pk.lists) if (!listId || l.id === listId) for (const i of l.items) { i.packed = 0; i.done = false; }
-    });
-    return send(res, 200, all()), true;
-  }
-  if (p === '/packing/lists' && m === 'POST') {
-    const name = str((await readBody(req)).name, 60);
-    if (!name) throw new HttpError(400, 'Name fehlt');
-    const list = newList(name);
-    store.mutate(() => pk.lists.push(list));
-    return send(res, 201, list), true;
-  }
-
-  let mm = /^\/packing\/lists\/([\w-]+)(\/items)?$/.exec(p);
-  if (mm) {
-    const list = pk.lists.find(l => l.id === mm[1]);
-    if (!list) throw new HttpError(404, 'Liste nicht gefunden');
-    if (mm[2] && m === 'POST') {
-      const b = await readBody(req);
-      const item = { id: crypto.randomUUID(), ...parseEntry(str(b.name, 200)), done: false };
-      if (!item.name) throw new HttpError(400, 'Name fehlt');
-      if (b.target !== undefined) item.target = toCount(b.target, 1);
-      setPacked(item, item.packed);
-      store.mutate(() => list.items.push(item));
-      return send(res, 201, item), true;
-    }
-    if (!mm[2] && m === 'PATCH') {
-      const name = str((await readBody(req)).name, 60);
-      if (!name) throw new HttpError(400, 'Name fehlt');
-      store.mutate(() => { list.name = name; });
-      return send(res, 200, list), true;
-    }
-    if (!mm[2] && m === 'DELETE') {
-      store.mutate(() => { pk.lists = pk.lists.filter(l => l !== list); });
-      return send(res, 200, { ok: true }), true;
-    }
-  }
-
-  mm = /^\/packing\/items\/([\w-]+)$/.exec(p);
-  if (mm) {
-    const list = pk.lists.find(l => l.items.some(i => i.id === mm[1]));
-    if (!list) throw new HttpError(404, 'Eintrag nicht gefunden');
-    const item = list.items.find(i => i.id === mm[1]);
-    if (m === 'PATCH') {
-      const b = await readBody(req);
-      const dest = b.listId === undefined ? list : pk.lists.find(l => l.id === b.listId);
-      if (!dest) throw new HttpError(404, 'Liste nicht gefunden');
-      store.mutate(() => {
-        if (str(b.name, 120)) item.name = str(b.name, 120);
-        if (b.target !== undefined) setTarget(item, b.target);
-        if (b.packed !== undefined) setPacked(item, b.packed);
-        // „delta“ statt fester Zahl: gleichzeitiges Packen auf zwei Geräten geht nicht verloren
-        if (b.delta !== undefined) setPacked(item, item.packed + (Number(b.delta) || 0));
-        if (typeof b.done === 'boolean') setDone(item, b.done);
-        if (dest !== list) { list.items = list.items.filter(i => i !== item); dest.items.push(item); }
-      });
-      return send(res, 200, item), true;
-    }
-    if (m === 'DELETE') {
-      store.mutate(() => { list.items = list.items.filter(i => i !== item); });
-      return send(res, 200, { ok: true }), true;
-    }
-  }
-  return false;
-}
-
 // ---------- API ----------
 
 async function api(req, res, url) {
@@ -261,62 +145,14 @@ async function api(req, res, url) {
 
   if (p === '/health') return send(res, 200, { ok: true, demo: DEMO });
 
-  // To-dos
-  if (p === '/todos') {
-    if (m === 'GET') return send(res, 200, { todos: db.todos, rev: db.rev });
-    if (m === 'POST') {
-      const b = await readBody(req);
-      const textVal = str(b.text, 300);
-      if (!textVal) throw new HttpError(400, 'Text fehlt');
-      const todo = { id: crypto.randomUUID(), text: textVal, done: false, createdAt: Date.now(), doneAt: null };
-      store.mutate(d => d.todos.unshift(todo));
-      return send(res, 201, todo);
-    }
+  // To-dos, Essensplan, Packlisten
+  if (handles(p)) {
+    const body = m === 'GET' ? {} : await readBody(req);
+    const r = handleData(db, m, p, url.searchParams, body);
+    if (!r) throw new HttpError(404, 'Unbekannter Endpunkt');
+    if (r.changed) store.mutate(() => {});
+    return send(res, r.status, r.body);
   }
-  if (p === '/todos/clear-done' && m === 'POST') {
-    store.mutate(d => { d.todos = d.todos.filter(t => !t.done); });
-    return send(res, 200, { todos: store.get().todos });
-  }
-  let mm = /^\/todos\/([\w-]+)$/.exec(p);
-  if (mm) {
-    const t = db.todos.find(x => x.id === mm[1]);
-    if (!t) throw new HttpError(404, 'To-do nicht gefunden');
-    if (m === 'PATCH') {
-      const b = await readBody(req);
-      store.mutate(() => {
-        if (typeof b.done === 'boolean') { t.done = b.done; t.doneAt = b.done ? Date.now() : null; }
-        if (b.text !== undefined && str(b.text, 300)) t.text = str(b.text, 300);
-      });
-      return send(res, 200, t);
-    }
-    if (m === 'DELETE') {
-      store.mutate(d => { d.todos = d.todos.filter(x => x.id !== t.id); });
-      return send(res, 200, { ok: true });
-    }
-  }
-
-  // Essensplan
-  if (p === '/meals' && m === 'GET') {
-    const from = url.searchParams.get('from'), to = url.searchParams.get('to');
-    const out = {};
-    for (const [k, v] of Object.entries(db.meals)) if ((!from || k >= from) && (!to || k <= to)) out[k] = v;
-    const suggestions = [...new Set(Object.values(db.meals).flatMap(v => [v.lunch, v.dinner]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
-    return send(res, 200, { meals: out, suggestions });
-  }
-  mm = /^\/meals\/(\d{4}-\d{2}-\d{2})$/.exec(p);
-  if (mm && m === 'PUT') {
-    const b = await readBody(req);
-    store.mutate(d => {
-      const cur = d.meals[mm[1]] || {};
-      for (const k of ['lunch', 'dinner', 'note']) if (b[k] !== undefined) cur[k] = str(b[k], 200);
-      if (!cur.lunch && !cur.dinner && !cur.note) delete d.meals[mm[1]];
-      else d.meals[mm[1]] = cur;
-    });
-    return send(res, 200, { date: mm[1], meal: store.get().meals[mm[1]] || {} });
-  }
-
-  // Packlisten
-  if (p.startsWith('/packing') && await packingApi(req, res, p)) return;
 
   // Kalender
   if (p === '/calendar' && m === 'GET') {
@@ -333,7 +169,7 @@ async function api(req, res, url) {
     if (DEMO && !bringCreds().email) return send(res, 200, { lists: demoBring.getLists() });
     return send(res, 200, { lists: await bring.getLists(bringCreds()) });
   }
-  mm = /^\/bring\/(add|complete|remove)$/.exec(p);
+  const mm = /^\/bring\/(add|complete|remove)$/.exec(p);
   if (mm && m === 'POST') {
     const b = await readBody(req);
     const items = (Array.isArray(b.items) ? b.items : [b])
@@ -450,9 +286,8 @@ const server = http.createServer(async (req, res) => {
 
 // Liegt eine packliste.txt im Datenordner, wird sie einmalig übernommen (gelöschte Listen kommen nicht zurück)
 if (!store.get().packing) {
-  store.get().packing = { title: '', lists: [] };
   const parsed = parseList(store.packingText());
-  if (parsed.lists.length) importPacking(parsed);
+  if (parsed.lists.length) store.mutate(d => { d.packing = emptyPacking(); importPacking(d.packing, parsed); });
 }
 
 server.listen(PORT, () => {

@@ -25,7 +25,7 @@ const ROUTES = [
   { path: 'einstellungen', label: 'Mehr', icon: 'settings', view: settings },
 ];
 
-const viewEl = document.getElementById('view');
+let viewEl = document.getElementById('view');
 const dock = document.getElementById('dock');
 const indicator = dock.querySelector('.dock-indicator');
 let cleanup = [];
@@ -90,8 +90,11 @@ async function render(path) {
   cleanup = []; remoteHandlers = [];
   currentPath = route.path;
   document.title = route.path ? `${route.label} · Family Dash` : 'Family Dash';
+  // Frisches Element je Ansicht: sonst blieben die Ereignis-Handler der vorherigen Ansichten aktiv
+  const fresh = viewEl.cloneNode(false);
+  viewEl.replaceWith(fresh);
+  viewEl = fresh;
   viewEl.className = 'view view-enter';
-  viewEl.innerHTML = '';
   viewEl.dataset.route = route.path || 'home';
   moveIndicator(route.path);
   window.scrollTo({ top: 0 });
@@ -171,7 +174,7 @@ render(parse());
 checkRev();
 
 if ('serviceWorker' in navigator) {
-  addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 
 addEventListener('offline', () => toast('Offline – zeige zuletzt geladene Daten', { error: true }));

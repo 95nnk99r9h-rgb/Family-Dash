@@ -1,12 +1,12 @@
 // Startseite: Wetter, heutige Termine, Vorschau morgen, To-dos, Essensplan, Einkaufsliste, Packliste.
 import { icon, weatherIcon } from '../icons.js';
-import { api, cachedGet } from '../api.js';
+import { api, cachedGet, LOCAL } from '../api.js';
 import { getWeather, describe, nextHours, daily, round, LOCATION } from '../weather.js';
 import { esc, ymd, addDays, fmt, greeting, lsGet, lsSet, startOfDay } from '../util.js';
 import { itemEmoji } from '../ui.js';
 import { progress } from '../packing.js';
 import { listColor } from './packing.js';
-import { eventRow, eventsFor, calendarHint, errorBox } from './shared.js';
+import { eventRow, eventsFor, calendarHint, errorBox, serverHint } from './shared.js';
 
 const skel = '<div class="skel w80"></div><div class="skel w60"></div><div class="skel w40"></div>';
 
@@ -203,7 +203,7 @@ export default {
         const b = await cachedGet('/bring');
         const cnt = $('.c-shop [data-count]');
         if (!b.configured) {
-          body('.c-shop').innerHTML = `<div class="empty">${icon('link')}<span>Bring! ist noch nicht verbunden – <a href="#/einstellungen">jetzt verknüpfen</a>.</span></div>`;
+          body('.c-shop').innerHTML = LOCAL ? serverHint('Die Bring!-Liste') : `<div class="empty">${icon('link')}<span>Bring! ist noch nicht verbunden – <a href="#/einstellungen">jetzt verknüpfen</a>.</span></div>`;
           return;
         }
         cnt.hidden = !b.purchase.length; cnt.textContent = b.purchase.length;

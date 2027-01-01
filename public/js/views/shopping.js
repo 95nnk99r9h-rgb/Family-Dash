@@ -1,9 +1,9 @@
 // Einkaufsliste – live mit der Bring!-App synchronisiert.
 import { icon } from '../icons.js';
-import { api, cachedGet } from '../api.js';
+import { api, cachedGet, LOCAL } from '../api.js';
 import { esc } from '../util.js';
 import { pageHead, itemEmoji, busy } from '../ui.js';
-import { errorBox } from './shared.js';
+import { errorBox, serverHint } from './shared.js';
 
 export default {
   async mount(root, ctx) {
@@ -35,7 +35,7 @@ export default {
       if (!data.configured) {
         $('[data-sub]').textContent = 'Nicht verbunden';
         $('[data-add]').hidden = true;
-        $('[data-list]').innerHTML = `<div class="empty" style="flex-direction:column;align-items:flex-start;gap:12px">
+        $('[data-list]').innerHTML = LOCAL ? serverHint('Die Bring!-Liste') : `<div class="empty" style="flex-direction:column;align-items:flex-start;gap:12px">
           <span>Verbinde euer Bring!-Konto, dann erscheint hier eure gemeinsame Einkaufsliste – Änderungen landen sofort auch in der Bring!-App.</span>
           <a class="btn primary t-shop" href="#/einstellungen">${icon('link')}<span>Bring! verbinden</span></a></div>`;
         return;
