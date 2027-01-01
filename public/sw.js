@@ -1,5 +1,5 @@
 // Service Worker: App-Shell offline verfügbar machen.
-const VERSION = 'fd-v5';
+const VERSION = 'fd-v6';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'fonts/outfit-latin-wght-normal.woff2', 'fonts/outfit-latin-ext-wght-normal.woff2',
   'js/app.js', 'js/api.js', 'js/theme.js', 'js/keyboard.js', 'js/icons.js', 'js/ui.js', 'js/util.js', 'js/packing.js', 'js/data-api.js', 'js/local.js', 'js/weather.js',

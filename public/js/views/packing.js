@@ -45,21 +45,25 @@ export default {
     let showDone = true;
     let pending = 0;     // laufende Änderungen
     let version = 0;     // zählt lokale Änderungen, damit alte Antworten sie nicht überschreiben
-    let settleTimer = null;
-    ctx.onCleanup(() => clearTimeout(settleTimer));
+    let shown = '';      // zuletzt gezeichnete Einträge
+    // Abgehaktes bleibt an seinem Platz, damit unter dem Finger nichts springt. Hier steht je Eintrag, ob er
+    // unter „Gepackt“ liegt; neu einsortiert wird erst beim Öffnen oder Wechseln der Liste.
+    const placed = new Map();
 
     const active = () => data.lists.find(l => l.id === activeId) || data.lists[0];
     const findItem = id => { for (const l of data.lists) { const i = l.items.find(x => x.id === id); if (i) return i; } return null; };
 
     // ---------- Darstellung ----------
 
-    const row = (it, i) => `
-      <div class="todo pack ${it.done ? 'done' : ''}" data-id="${it.id}" style="--i:${Math.min(i, 12)}">
-        <button class="check" aria-label="${esc(it.name)}: ${it.done ? 'als offen markieren' : 'als gepackt markieren'}">${CHECK}</button>
+    const checkLabel = it => `${it.name}: ${it.done ? 'als offen markieren' : 'als gepackt markieren'}`;
+    const countLabel = it => `${it.packed} von ${it.target} gepackt, Anzahl bearbeiten`;
+    const row = it => `
+      <div class="todo pack ${it.done ? 'done' : ''}" data-id="${it.id}">
+        <button class="check" aria-label="${esc(checkLabel(it))}">${CHECK}</button>
         <button class="pack-name" data-edit aria-label="${esc(it.name)} bearbeiten"><span class="txt">${esc(it.name)}</span></button>
         ${it.target > 1 ? `<div class="pack-count">
           <button class="btn icon-btn sm" data-delta="-1" aria-label="${esc(it.name)}: eins weniger gepackt" ${it.packed <= 0 ? 'disabled' : ''}>${icon('minus')}</button>
-          <button class="num" data-edit aria-label="${it.packed} von ${it.target} gepackt, Anzahl bearbeiten"><b>${it.packed}</b><span>/ ${it.target}</span></button>
+          <button class="num" data-edit aria-label="${countLabel(it)}"><b>${it.packed}</b><span>/ ${it.target}</span></button>
           <button class="btn icon-btn sm" data-delta="1" aria-label="${esc(it.name)}: eins mehr gepackt" ${it.packed >= it.target ? 'disabled' : ''}>${icon('plus')}</button>
         </div>` : ''}
       </div>`;
@@ -80,8 +84,19 @@ export default {
       if (bar) bar.style.width = lp.pct + '%';
     }
 
-    function render({ animate = false } = {}) {
-      clearTimeout(settleTimer); settleTimer = null;
+    function itemsHtml(cur) {
+      for (const i of cur.items) if (!placed.has(i.id)) placed.set(i.id, i.done);
+      const open = cur.items.filter(i => !placed.get(i.id)), packed = cur.items.filter(i => placed.get(i.id));
+      return `
+        <div class="pack-list">${open.map(row).join('')}</div>
+        ${open.length ? '' : `<div class="empty" style="justify-content:center;padding:30px 0">${icon(cur.items.length ? 'check' : 'pack')}<span>${cur.items.length ? 'Alles gepackt – gute Reise!' : 'Die Liste ist noch leer.'}</span></div>`}
+        ${packed.length ? `<div class="done-head"><button class="btn sm ghost" data-toggle aria-expanded="${showDone}">${icon(showDone ? 'chevronDown' : 'chevronRight')}<span>Gepackt (${packed.filter(i => i.done).length})</span></button></div>
+          <div class="pack-list" ${showDone ? '' : 'hidden'}>${packed.map(row).join('')}</div>` : ''}`;
+    }
+
+    /** sort: Abgehaktes unter „Gepackt“ einsortieren, sonst bleibt alles an seinem Platz. */
+    function render({ sort = false } = {}) {
+      if (sort) placed.clear();
       renderHead();
       const card = $('[data-card]');
       const cur = active();
@@ -92,7 +107,6 @@ export default {
           <button class="btn" data-import aria-label="Text einfügen">${icon('paste')}<span>Text einfügen</span></button></div></div>`;
         return;
       }
-      const open = cur.items.filter(i => !i.done), done = cur.items.filter(i => i.done);
       // Kopf und Eingabefeld nur beim Listenwechsel neu aufbauen, damit Eingabe und Tastatur erhalten bleiben
       if (card.dataset.list !== cur.id || !$('[data-items]')) {
         card.dataset.list = cur.id;
@@ -108,28 +122,31 @@ export default {
         <div data-items></div>`;
       }
       card.querySelector('h2').textContent = cur.name;
-      $('[data-items]').innerHTML = `
-        <div class="pack-list ${animate ? '' : 'still'}">${open.map(row).join('')}</div>
-        ${open.length ? '' : `<div class="empty" style="justify-content:center;padding:30px 0">${icon(cur.items.length ? 'check' : 'pack')}<span>${cur.items.length ? 'Alles gepackt – gute Reise!' : 'Die Liste ist noch leer.'}</span></div>`}
-        ${done.length ? `<div class="done-head"><button class="btn sm ghost" data-toggle aria-expanded="${showDone}">${icon(showDone ? 'chevronDown' : 'chevronRight')}<span>Gepackt (${done.length})</span></button></div>
-          <div class="pack-list ${animate ? '' : 'still'}" ${showDone ? '' : 'hidden'}>${done.map(row).join('')}</div>` : ''}`;
+      const html = itemsHtml(cur), box = $('[data-items]');
+      if (html === shown && box.hasChildNodes()) return; // z. B. nach dem Abgleich unverändert
+      box.innerHTML = shown = html;
     }
 
-    /** Eine Zeile sofort anpassen; einsortiert wird erst, wenn kurz nicht mehr getippt wurde. */
+    /** Nur diese eine Zeile anpassen; die übrige Liste bleibt unangetastet. */
     function refreshRow(it) {
       const el = root.querySelector(`.pack[data-id="${it.id}"]`);
       if (el) {
         el.classList.toggle('done', it.done);
+        el.querySelector('.check').setAttribute('aria-label', checkLabel(it));
         const num = el.querySelector('.num b');
         if (num) {
           num.textContent = it.packed;
+          num.parentElement.setAttribute('aria-label', countLabel(it));
           el.querySelector('[data-delta="-1"]').disabled = it.packed <= 0;
           el.querySelector('[data-delta="1"]').disabled = it.packed >= it.target;
         }
       }
+      const cur = active();
+      if (!cur) return;
+      shown = itemsHtml(cur);
+      const head = $('[data-toggle] span');
+      if (head) head.textContent = `Gepackt (${cur.items.filter(i => placed.get(i.id) && i.done).length})`;
       renderHead();
-      clearTimeout(settleTimer);
-      settleTimer = setTimeout(() => render(), 1100);
     }
 
     // ---------- Daten ----------
@@ -167,7 +184,7 @@ export default {
     }
     const buzz = () => navigator.vibrate?.(12);
 
-    function select(id) { activeId = id; lsSet('fd-pack-list', id); render({ animate: true }); }
+    function select(id) { activeId = id; lsSet('fd-pack-list', id); render({ sort: true }); }
 
     // ---------- Dialoge ----------
 
@@ -251,7 +268,7 @@ export default {
     async function resetPacked(listId, what) {
       if (!await confirmSheet('Alles auspacken?', `${what} wird wieder auf „nicht gepackt“ gesetzt. Die Einträge und Soll-Anzahlen bleiben erhalten.`, 'Zurücksetzen')) return;
       const r = await send('/packing/reset', { method: 'POST', body: { listId } });
-      if (r) { data = r; render(); ctx.toast('Zurückgesetzt'); }
+      if (r) { data = r; render({ sort: true }); ctx.toast('Zurückgesetzt'); }
     }
 
     function listSheet(list) {
@@ -272,7 +289,7 @@ export default {
         if (!await confirmSheet('Liste löschen?', `„${list.name}“ mit ${list.items.length} Einträgen wird endgültig entfernt.`, 'Löschen')) return;
         if (!await send('/packing/lists/' + list.id, { method: 'DELETE' })) return;
         data.lists = data.lists.filter(l => l.id !== list.id);
-        render({ animate: true }); ctx.toast('Liste gelöscht');
+        render({ sort: true }); ctx.toast('Liste gelöscht');
       };
     }
 
@@ -291,7 +308,7 @@ export default {
         s.close();
         if (!await confirmSheet('Alle Listen löschen?', 'Die komplette Packliste mit allen Einträgen wird endgültig entfernt.', 'Löschen')) return;
         const r = await send('/packing', { method: 'DELETE' });
-        if (r) { data = r; render(); ctx.toast('Packliste gelöscht'); }
+        if (r) { data = r; render({ sort: true }); ctx.toast('Packliste gelöscht'); }
       });
     }
 
@@ -317,7 +334,7 @@ export default {
         const r = await send('/packing/import', { method: 'POST', body: { text: text.value } });
         busy(btn, false);
         if (!r) return;
-        s.close(); data = r; render({ animate: true }); ctx.toast('Packliste übernommen');
+        s.close(); data = r; render({ sort: true }); ctx.toast('Packliste übernommen');
       });
     }
 
@@ -365,7 +382,7 @@ export default {
       } else if (on('[data-edit]')) itemSheet(it);
     });
 
-    await load({ animate: true });
-    ctx.onRemote(() => { if (!pending && !settleTimer) load(); });
+    await load({ sort: true });
+    ctx.onRemote(() => { if (!pending) load(); });
   },
 };

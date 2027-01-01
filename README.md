@@ -70,6 +70,7 @@ Allgemein:
 
 - Alternativ den Text als `data/packliste.txt` ablegen: Er wird beim ersten Start einmalig übernommen. Die Datei bleibt auf dem Server und wird von Git ignoriert.
 - Ohne Zahl vorne gilt Soll = 1. Ist die Soll-Anzahl erreicht, wird der Eintrag automatisch abgehakt.
+- Abgehaktes bleibt zunächst an seinem Platz und wandert erst beim Wechseln oder erneuten Öffnen der Liste unter „Gepackt“.
 - Abhaken geht auch vorher („6 von 7 reichen“), die Anzahl bleibt dann stehen.
 - Beim erneuten Einfügen werden gleichnamige Einträge aktualisiert, nicht verdoppelt.
 
