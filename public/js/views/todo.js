@@ -10,11 +10,11 @@ const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="
 export default {
   async mount(root, ctx) {
     root.innerHTML = `
-      ${pageHead({ title: 'To-dos', sub: '<span data-sub>Lädt …</span>', icon: 'todo', tone: 't-todo' })}
-      <section class="card glass t-todo" data-hero style="max-width:820px;margin:0 auto">
+      ${pageHead({ title: 'To-dos', sub: '<span data-sub>Lädt …</span>', icon: 'todo' })}
+      <section class="card">
         <form class="todo-add" data-add>
           <input class="field" name="t" placeholder="Was steht an?" autocomplete="off" enterkeyhint="done" aria-label="Neue Aufgabe" maxlength="300">
-          <button class="btn primary t-todo" style="flex:none">${icon('plus')}<span>Hinzufügen</span></button>
+          <button class="btn primary" style="flex:none">${icon('plus')}<span>Hinzufügen</span></button>
         </form>
         <div class="progress" data-progress hidden><i></i></div>
         <div class="todo-list" data-open></div>

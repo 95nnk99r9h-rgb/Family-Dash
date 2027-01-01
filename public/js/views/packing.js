@@ -7,7 +7,7 @@ import { parseEntry, parseList, progress, setDone, setPacked, setTarget, toCount
 import { errorBox } from './shared.js';
 
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-const COLORS = ['#5ac8fa', '#ff8ba0', '#ffcc4d', '#6ee7b7', '#b18cff', '#ff9f5a'];
+const COLORS = ['#56ccf2', '#f2994a', '#9b51e0', '#1f9d61', '#e06a9a', '#4a7ab8'];
 export const listColor = i => COLORS[i % COLORS.length];
 
 const stepper = (name, value, min, label) => `
@@ -32,12 +32,12 @@ export default {
   async mount(root, ctx) {
     root.innerHTML = `
       ${pageHead({
-        title: 'Packliste', sub: '<span data-sub>Lädt …</span>', icon: 'pack', tone: 't-pack',
-        actions: `<button class="btn glass shine" data-import aria-label="Liste aus Text einfügen">${icon('paste')}<span>Text einfügen</span></button>
-          <button class="btn icon-btn glass shine" data-menu aria-label="Packliste verwalten">${icon('more')}</button>`,
+        title: 'Packliste', sub: '<span data-sub>Lädt …</span>', icon: 'pack',
+        actions: `<button class="btn" data-import aria-label="Liste aus Text einfügen">${icon('paste')}<span>Text einfügen</span></button>
+          <button class="btn icon-btn" data-menu aria-label="Packliste verwalten">${icon('more')}</button>`,
       })}
       <div class="pack-tabs" data-tabs></div>
-      <section class="card glass t-pack" data-hero data-card></section>`;
+      <section class="card" data-card></section>`;
     const $ = s => root.querySelector(s);
 
     let data = { title: '', lists: [] };
@@ -70,10 +70,10 @@ export default {
       const cur = active();
       $('[data-tabs]').innerHTML = data.lists.map((l, i) => {
         const lp = progress(l.items);
-        return `<button class="pack-tab glass ${l === cur ? 'on' : ''}" data-tab="${l.id}" aria-pressed="${l === cur}" style="--lc:${listColor(i)}">
+        return `<button class="pack-tab ${l === cur ? 'on' : ''}" data-tab="${l.id}" aria-pressed="${l === cur}" style="--lc:${listColor(i)}">
           <span class="ring" style="--p:${lp.pct}"><i>${lp.total && !lp.open ? icon('check') : esc([...l.name][0].toUpperCase())}</i></span>
           <span class="tx"><b>${esc(l.name)}</b><small>${lp.done}/${lp.total}</small></span></button>`;
-      }).join('') + (data.lists.length ? `<button class="pack-tab glass add" data-new-list aria-label="Neue Liste">${icon('plus')}</button>` : '');
+      }).join('') + (data.lists.length ? `<button class="pack-tab add" data-new-list aria-label="Neue Liste">${icon('plus')}</button>` : '');
       if (!cur) return;
       const lp = progress(cur.items);
       const bar = $('[data-progress] i');
@@ -88,8 +88,8 @@ export default {
       if (!cur) {
         card.innerHTML = `<div class="empty" style="flex-direction:column;align-items:flex-start;gap:14px">
           <span>Legt für jedes Familienmitglied eine eigene Liste an oder fügt eine fertige Liste aus euren Notizen ein.</span>
-          <div class="row" style="flex-wrap:wrap"><button class="btn primary t-pack" data-new-list>${icon('plus')}<span>Neue Liste</span></button>
-          <button class="btn" data-import>${icon('paste')}<span>Text einfügen</span></button></div></div>`;
+          <div class="row" style="flex-wrap:wrap"><button class="btn primary" data-new-list>${icon('plus')}<span>Neue Liste</span></button>
+          <button class="btn" data-import aria-label="Text einfügen">${icon('paste')}<span>Text einfügen</span></button></div></div>`;
         return;
       }
       const open = cur.items.filter(i => !i.done), done = cur.items.filter(i => i.done);
@@ -102,7 +102,7 @@ export default {
         <form class="pack-add" data-add>
           <input class="field" name="name" placeholder="Was muss mit?" autocomplete="off" enterkeyhint="done" aria-label="Neuer Eintrag" maxlength="120">
           ${stepper('target', 1, 1, 'Soll-Anzahl')}
-          <button class="btn primary t-pack" aria-label="Hinzufügen">${icon('plus')}<span>Hinzufügen</span></button>
+          <button class="btn primary" aria-label="Hinzufügen">${icon('plus')}<span>Hinzufügen</span></button>
         </form>
         <div class="progress" data-progress><i style="width:${progress(cur.items).pct}%"></i></div>
         <div data-items></div>`;
@@ -174,8 +174,8 @@ export default {
     function itemSheet(it) {
       const from = data.lists.find(l => l.items.includes(it));
       const s = ctx.sheet(`
-        <form data-form class="t-pack">
-          <h2><span class="chip t-pack">${icon('pack')}</span>Eintrag bearbeiten</h2>
+        <form data-form>
+          <h2><span class="chip">${icon('pack')}</span>Eintrag bearbeiten</h2>
           <label class="lbl" for="pk-name">Bezeichnung</label>
           <input class="field" id="pk-name" name="name" value="${esc(it.name)}" maxlength="120" autocomplete="off">
           <div class="pack-nums">
@@ -224,8 +224,8 @@ export default {
 
     function nameSheet({ title, label, value = '', placeholder = '', required = true, extra = '', onSave }) {
       const s = ctx.sheet(`
-        <form class="t-pack">
-          <h2><span class="chip t-pack">${icon('pack')}</span>${esc(title)}</h2>
+        <form>
+          <h2><span class="chip">${icon('pack')}</span>${esc(title)}</h2>
           <label class="lbl" for="pk-n">${esc(label)}</label>
           <input class="field" id="pk-n" name="name" value="${esc(value)}" placeholder="${esc(placeholder)}" maxlength="60" autocomplete="off" ${required ? 'required' : ''} ${value ? '' : 'autofocus'}>
           ${extra}
@@ -297,8 +297,8 @@ export default {
 
     function importSheet() {
       const s = ctx.sheet(`
-        <form class="t-pack">
-          <h2><span class="chip t-pack">${icon('paste')}</span>Text einfügen</h2>
+        <form>
+          <h2><span class="chip">${icon('paste')}</span>Text einfügen</h2>
           <p class="hint">Jede Überschrift wird eine eigene Liste. Zahl vorne = Soll, Zahl hinten = schon gepackt, [x] = abgehakt. Gibt es einen Eintrag schon, wird er aktualisiert.</p>
           <textarea class="field" name="text" rows="10" style="margin-top:12px" aria-label="Packliste als Text" autofocus
             placeholder="Mia:&#10;- [ ] 7 Socken 2&#10;- [x] Skihandschuhe&#10;&#10;Allgemein:&#10;- [ ] Ausweise"></textarea>

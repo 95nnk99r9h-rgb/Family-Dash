@@ -15,11 +15,11 @@ export default {
 
     root.innerHTML = `
       ${pageHead({
-        title: 'Kalender', sub: '<span data-sub>Aus eurem Apple-Kalender</span>', icon: 'calendar', tone: 't-cal',
-        actions: `<button class="btn icon-btn glass shine" data-refresh aria-label="Aktualisieren">${icon('refresh')}</button>`,
+        title: 'Kalender', sub: '<span data-sub>Aus eurem Apple-Kalender</span>', icon: 'calendar',
+        actions: `<button class="btn icon-btn" data-refresh aria-label="Aktualisieren">${icon('refresh')}</button>`,
       })}
       <div class="cal-layout">
-        <section class="card glass" data-hero>
+        <section class="card">
           <div class="cal-head">
             <h2 data-month></h2>
             <button class="btn sm" data-today>Heute</button>
@@ -30,7 +30,7 @@ export default {
           <div class="month" data-grid></div>
           <div class="cal-legend" data-legend></div>
         </section>
-        <section class="card glass agenda" data-agenda></section>
+        <section class="card agenda" data-agenda></section>
       </div>`;
     const $ = s => root.querySelector(s);
 
@@ -80,7 +80,6 @@ export default {
           <div class="events">${upcoming.map(({ e, d }, i) => eventRow({ ...e, title: `${fmt.wdShort(d)} ${d.getDate()}.${d.getMonth() + 1}. · ${e.title}` }, d, i)).join('')}</div>` : ''}
         ${data.errors?.length && data.events.length ? `<div class="err" style="margin-top:14px">${icon('info')}<span>${esc(data.errors.join(' · '))}</span></div>` : ''}
         <p class="hint" style="margin-top:18px">${icon('info', 'inline')} Neue Termine tragt ihr wie gewohnt im iPhone-Kalender ein – sie erscheinen hier nach wenigen Minuten.</p>`;
-      el.querySelectorAll('.ic.inline').forEach(i => Object.assign(i.style, { width: '14px', height: '14px', verticalAlign: '-2px' }));
     }
 
     async function load(force) {
@@ -122,7 +121,8 @@ export default {
         root.querySelectorAll('.dcell.sel').forEach(c => c.classList.remove('sel'));
         cell.classList.add('sel');
         renderAgenda();
-        if (matchMedia('(max-width: 1180px)').matches) $('[data-agenda]').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        // Liegt die Agenda unter dem Monat (schmale Ansicht), dorthin rollen
+        if ($('[data-agenda]').offsetTop > grid.offsetTop) $('[data-agenda]').scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     });
 

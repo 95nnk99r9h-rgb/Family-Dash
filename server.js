@@ -19,7 +19,7 @@ const PORT = +process.env.PORT || 8080;
 const DEMO = process.env.DEMO === '1';
 const ADMIN_PIN = process.env.ADMIN_PIN || '';
 const CAL_TTL = 5 * 60 * 1000;
-const PALETTE = ['#ff6b8b', '#5ac8fa', '#ffcc4d', '#6ee7b7', '#b18cff', '#ff9f5a'];
+const PALETTE = ['#4a7ab8', '#f2994a', '#9b51e0', '#1f9d61', '#56ccf2', '#e06a9a'];
 
 store.load();
 
@@ -246,7 +246,7 @@ async function api(req, res, url) {
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.txt': 'text/plain',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain',
 };
 
 function serveStatic(req, res, url) {

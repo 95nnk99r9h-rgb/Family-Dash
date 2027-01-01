@@ -18,21 +18,20 @@ export default {
   async mount(root, ctx) {
     root.innerHTML = `
       ${pageHead({
-        title: 'Wetter', sub: `${LOCATION.plz} ${LOCATION.name}`, icon: 'weather', tone: 't-weather',
-        actions: `<button class="btn icon-btn glass shine" data-refresh aria-label="Aktualisieren">${icon('refresh')}</button>`,
+        title: 'Wetter', sub: `${LOCATION.plz} ${LOCATION.name}`, icon: 'weather',
+        actions: `<button class="btn icon-btn" data-refresh aria-label="Aktualisieren">${icon('refresh')}</button>`,
       })}
       <div class="grid">
-        <section class="card glass s-7" data-hero data-now><div class="skel big"></div><div class="skel w60"></div></section>
-        <section class="card glass s-5" data-details><div class="skel w80"></div><div class="skel w60"></div></section>
-        <section class="card glass s-12"><div class="card-head"><span class="chip t-weather">${icon('clock')}</span><div class="grow"><h2>Nächste 24 Stunden</h2><div class="sub">Temperatur & Regenwahrscheinlichkeit</div></div></div><div class="hourly" data-hourly></div></section>
-        <section class="card glass s-12"><div class="card-head"><span class="chip t-weather">${icon('calendar')}</span><div class="grow"><h2>7-Tage-Vorhersage</h2><div class="sub">Tiefst- und Höchstwerte</div></div></div><div class="days" data-days></div></section>
+        <section class="card s-7 betont" data-now><div class="skel big"></div><div class="skel w60"></div></section>
+        <section class="card s-5" data-details><div class="skel w80"></div><div class="skel w60"></div></section>
+        <section class="card s-12"><div class="card-head"><span class="chip">${icon('clock')}</span><div class="grow"><h2>Nächste 24 Stunden</h2><div class="sub">Temperatur & Regenwahrscheinlichkeit</div></div></div><div class="hourly" data-hourly></div></section>
+        <section class="card s-12"><div class="card-head"><span class="chip">${icon('calendar')}</span><div class="grow"><h2>7-Tage-Vorhersage</h2><div class="sub">Tiefst- und Höchstwerte</div></div></div><div class="days" data-days></div></section>
       </div>
       <p class="hint" style="text-align:center;margin-top:18px">Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0)</p>`;
     const $ = s => root.querySelector(s);
 
     function render(w) {
       const c = w.current, d = describe(c.weather_code, c.is_day), days = daily(w), t = days[0];
-      document.documentElement.dataset.weather = d.base;
       $('[data-now]').innerHTML = `
         <div class="wx-hero">${weatherIcon(d.type)}
           <div><div class="wx-temp">${round(c.temperature_2m)}<sup>°C</sup></div></div>

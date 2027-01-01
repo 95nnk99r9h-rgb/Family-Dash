@@ -66,15 +66,15 @@ const moon = (cx = 30, cy = 28, s = 1) =>
 const drops = (n = 3, cls = 'w-drop') => Array.from({ length: n }, (_, i) =>
   `<line class="${cls}" style="animation-delay:${(i * 0.33).toFixed(2)}s" x1="${24 + i * 8}" y1="53" x2="${21 + i * 8}" y2="60" stroke="url(#g-drop)" stroke-width="3" stroke-linecap="round"/>`).join('');
 const flakes = (n = 3) => Array.from({ length: n }, (_, i) =>
-  `<circle class="w-flake" style="animation-delay:${(i * 0.5).toFixed(2)}s" cx="${24 + i * 8}" cy="56" r="2.4" fill="#fff"/>`).join('');
+  `<circle class="w-flake" style="animation-delay:${(i * 0.5).toFixed(2)}s" cx="${24 + i * 8}" cy="56" r="2.4" fill="var(--wx-hell)"/>`).join('');
 
 const SHAPES = {
   'clear-day': () => sun(32, 32, 12),
-  'clear-night': () => `${moon(32, 30, 1.05)}<circle class="w-star" cx="48" cy="14" r="1.6" fill="#fff"/><circle class="w-star s2" cx="14" cy="18" r="1.2" fill="#fff"/>`,
+  'clear-night': () => `${moon(32, 30, 1.05)}<circle class="w-star" cx="48" cy="14" r="1.6" fill="var(--wx-hell)"/><circle class="w-star s2" cx="14" cy="18" r="1.2" fill="var(--wx-hell)"/>`,
   'partly-day': () => `${sun(24, 24, 9, 'small')}${cloud()}`,
   'partly-night': () => `${moon(26, 22, 0.8)}${cloud()}`,
   cloudy: () => `<g transform="translate(8 -8) scale(.75)" opacity=".8">${cloud('url(#g-cloud-dark)', 'back')}</g>${cloud()}`,
-  fog: () => `${cloud('url(#g-cloud-dark)')}<g class="w-fog" stroke="#dfe7f3" stroke-width="3" stroke-linecap="round"><line x1="14" y1="55" x2="44" y2="55"/><line x1="22" y1="60" x2="52" y2="60"/></g>`,
+  fog: () => `${cloud('url(#g-cloud-dark)')}<g class="w-fog" stroke="var(--wx-hell)" stroke-width="3" stroke-linecap="round"><line x1="14" y1="55" x2="44" y2="55"/><line x1="22" y1="60" x2="52" y2="60"/></g>`,
   drizzle: () => `${cloud()}${drops(2)}`,
   rain: () => `${cloud('url(#g-cloud-dark)')}${drops(3)}`,
   sleet: () => `${cloud('url(#g-cloud-dark)')}${drops(1)}${flakes(2).replace('cx="24"', 'cx="40"')}`,

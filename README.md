@@ -1,6 +1,6 @@
 # Family Dash 🏡
 
-Ein Familien-Dashboard als **PWA für iPad und iPhone** im Liquid-Glass-Design: Glasflächen, ein unscharfes Hintergrundbild (Pfälzerwald mit Burg Trifels in vier Tageszeit-Stimmungen oder ein eigenes Foto), fließende Animationen, Hover-Effekte und eigene Symbole.
+Ein Familien-Dashboard als **PWA für iPad und iPhone** im Koralle-Design: weiße Karten mit weichem Schatten auf hellem Grund, Blau als Marke, Schrift Outfit (liegt lokal bei, SIL Open Font License) und eigene Symbole. Das Farbschema folgt dem Gerät oder lässt sich unter „Einstellungen“ fest auf hell oder dunkel stellen. Auf iPad quer und Computer navigiert ihr über die einklappbare Seitenleiste, auf iPhone und iPad hochkant über die Leiste am unteren Rand.
 
 | Bereich | Was es kann |
 |---|---|

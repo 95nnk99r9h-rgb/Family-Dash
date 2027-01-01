@@ -9,15 +9,15 @@ export default {
   async mount(root, ctx) {
     root.innerHTML = `
       ${pageHead({
-        title: 'Einkaufsliste', sub: '<span data-sub>Bring! wird geladen …</span>', icon: 'cart', tone: 't-shop',
-        actions: `<button class="btn icon-btn glass shine" data-refresh aria-label="Aktualisieren">${icon('refresh')}</button>
-          <a class="btn glass shine" href="https://web.getbring.com/" target="_blank" rel="noopener">${icon('external')}<span>Bring! öffnen</span></a>`,
+        title: 'Einkaufsliste', sub: '<span data-sub>Bring! wird geladen …</span>', icon: 'cart',
+        actions: `<button class="btn icon-btn" data-refresh aria-label="Aktualisieren">${icon('refresh')}</button>
+          <a class="btn" href="https://web.getbring.com/" target="_blank" rel="noopener" aria-label="Bring! öffnen">${icon('external')}<span>Bring! öffnen</span></a>`,
       })}
-      <section class="card glass" data-hero>
-        <form class="row" data-add>
+      <section class="card">
+        <form class="row einkauf" data-add>
           <input class="field grow" name="name" placeholder="Artikel, z. B. Milch" autocomplete="off" enterkeyhint="next" aria-label="Artikel" maxlength="100">
           <input class="field" name="spec" placeholder="Menge / Info" autocomplete="off" enterkeyhint="done" aria-label="Menge oder Info" style="max-width:180px" maxlength="100">
-          <button class="btn icon-btn primary t-shop" aria-label="Hinzufügen">${icon('plus')}</button>
+          <button class="btn icon-btn primary" aria-label="Hinzufügen">${icon('plus')}</button>
         </form>
         <div data-list style="margin-top:18px"><div class="skel w80"></div><div class="skel w60"></div></div>
       </section>`;
@@ -37,7 +37,7 @@ export default {
         $('[data-add]').hidden = true;
         $('[data-list]').innerHTML = LOCAL ? serverHint('Die Bring!-Liste') : `<div class="empty" style="flex-direction:column;align-items:flex-start;gap:12px">
           <span>Verbinde euer Bring!-Konto, dann erscheint hier eure gemeinsame Einkaufsliste – Änderungen landen sofort auch in der Bring!-App.</span>
-          <a class="btn primary t-shop" href="#/einstellungen">${icon('link')}<span>Bring! verbinden</span></a></div>`;
+          <a class="btn primary" href="#/einstellungen">${icon('link')}<span>Bring! verbinden</span></a></div>`;
         return;
       }
       $('[data-add]').hidden = false;

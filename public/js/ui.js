@@ -1,17 +1,17 @@
-// UI-Bausteine: Toasts, Sheets (Dialoge), Seitenkopf, Zeiger-Effekte.
+// UI-Bausteine: Toasts, Sheets (Dialoge), Seitenkopf, Kennzahlen.
 import { icon } from './icons.js';
-import { esc, h } from './util.js';
+import { esc, h, lsSet, reducedMotion } from './util.js';
 
 export function toast(msg, { error = false, ms = 2600 } = {}) {
-  const el = h(`<div class="toast glass ${error ? 'err' : ''}">${icon(error ? 'info' : 'check')}<span>${esc(msg)}</span></div>`);
+  const el = h(`<div class="toast ${error ? 'err' : ''}">${icon(error ? 'info' : 'check')}<span>${esc(msg)}</span></div>`);
   document.getElementById('toasts').append(el);
-  setTimeout(() => { el.classList.add('out'); el.addEventListener('animationend', () => el.remove(), { once: true }); }, ms);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 260); }, ms);
 }
 
 /** Öffnet einen Dialog. content: HTML-String. Gibt { el, close } zurück. */
 export function sheet(content, { onClose } = {}) {
   const root = document.getElementById('sheet-root');
-  const bd = h(`<div class="sheet-backdrop"><div class="sheet glass" role="dialog" aria-modal="true">${content}</div></div>`);
+  const bd = h(`<div class="sheet-backdrop"><div class="sheet" role="dialog" aria-modal="true">${content}</div></div>`);
   root.append(bd);
   const close = () => {
     if (bd.classList.contains('out')) return;
@@ -31,17 +31,15 @@ export function confirmSheet(title, text, okLabel = 'OK') {
   return new Promise(resolve => {
     let ok = false;
     const s = sheet(`<h2>${esc(title)}</h2><p class="hint" style="font-size:15px">${esc(text)}</p>
-      <div class="foot"><button class="btn" data-close>Abbrechen</button><button class="btn primary t-shop" data-ok>${esc(okLabel)}</button></div>`,
+      <div class="foot"><button class="btn" data-close>Abbrechen</button><button class="btn primary rot" data-ok>${esc(okLabel)}</button></div>`,
     { onClose: () => resolve(ok) });
     s.el.querySelector('[data-ok]').onclick = () => { ok = true; s.close(); };
   });
 }
 
-export function pageHead({ title, sub = '', icon: ic, tone, actions = '' }) {
+export function pageHead({ title, sub = '', actions = '' }) {
   return `<header class="page-head">
-    <a class="btn icon-btn glass shine" href="#/" aria-label="Zur Startseite">${icon('chevronLeft')}</a>
-    <span class="chip lg ${tone}">${icon(ic)}</span>
-    <div class="grow"><h1>${esc(title)}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div>
+    <div class="titel">${sub ? `<div class="sub">${sub}</div>` : ''}<h1>${esc(title)}</h1></div>
     <div class="actions">${actions}</div>
   </header>`;
 }
@@ -52,26 +50,28 @@ export function busy(btn, on) {
   btn.classList.toggle('spin', on);
 }
 
-/** Lichtreflex & leichte 3D-Neigung, die dem Mauszeiger / Apple Pencil folgen. */
-export function initPointerFx() {
-  let active = null;
-  const reset = el => { el.style.removeProperty('--rx'); el.style.removeProperty('--ry'); };
-  document.addEventListener('pointermove', e => {
-    if (e.pointerType === 'touch') return;
-    const el = e.target.closest?.('.shine');
-    if (active && active !== el) { reset(active); active = null; }
-    if (!el) return;
-    active = el;
-    const r = el.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-    el.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
-    el.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
-    if (el.classList.contains('link') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      el.style.setProperty('--rx', `${((0.5 - y) * 4).toFixed(2)}deg`);
-      el.style.setProperty('--ry', `${((x - 0.5) * 5).toFixed(2)}deg`);
-    }
-  }, { passive: true });
-  document.addEventListener('pointerleave', () => { if (active) reset(active); active = null; });
+/** Zeigt den Familiennamen überall an (Begrüßung, Seitenleiste) und merkt ihn sich. */
+export function setFamily(name) {
+  lsSet('fd-family', name);
+  document.querySelectorAll('[data-family]').forEach(el => { el.textContent = name; });
+  const words = name.split(/[\s&+-]+/).filter(w => w && !/^(familie|und)$/i.test(w));
+  const kz = (words.length > 1 ? words.slice(0, 2).map(w => [...w][0]).join('') : [...(words[0] || name)].slice(0, 2).join('')).toUpperCase();
+  document.querySelectorAll('[data-family-kz]').forEach(el => { el.textContent = kz; });
+}
+
+/** Zahl, die beim Erscheinen und bei jeder Änderung zum neuen Wert zählt. */
+export function countTo(el, value) {
+  const from = +el.dataset.wert || 0;
+  el.dataset.wert = value;
+  if (from === value || reducedMotion()) { el.textContent = value; return; }
+  const t0 = performance.now();
+  const step = t => {
+    if (+el.dataset.wert !== value) return; // inzwischen gibt es einen neueren Wert
+    const p = Math.min(1, Math.max(0, (t - t0) / 800));
+    el.textContent = Math.round(from + (value - from) * (1 - (1 - p) ** 3));
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 const EMOJI = [

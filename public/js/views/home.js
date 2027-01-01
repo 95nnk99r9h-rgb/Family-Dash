@@ -2,22 +2,24 @@
 import { icon, weatherIcon } from '../icons.js';
 import { api, cachedGet, LOCAL } from '../api.js';
 import { getWeather, describe, nextHours, daily, round, LOCATION } from '../weather.js';
-import { esc, ymd, addDays, fmt, greeting, lsGet, lsSet, startOfDay } from '../util.js';
-import { itemEmoji } from '../ui.js';
+import { esc, ymd, addDays, fmt, greeting, lsGet, startOfDay } from '../util.js';
+import { itemEmoji, countTo, setFamily } from '../ui.js';
 import { progress } from '../packing.js';
 import { listColor } from './packing.js';
 import { eventRow, eventsFor, calendarHint, errorBox, serverHint } from './shared.js';
 
 const skel = '<div class="skel w80"></div><div class="skel w60"></div><div class="skel w40"></div>';
 
-function card(go, tone, ic, title, sub, body, cls, extraHead = '') {
-  return `<section class="card glass shine link ${cls}" data-go="${go}" tabindex="0" role="link" aria-label="${esc(title)} öffnen">
-    <div class="card-head"><span class="chip ${tone}">${icon(ic)}</span>
+function card(go, ic, title, sub, body, cls, extraHead = '') {
+  return `<section class="card link ${cls}" data-go="${go}" tabindex="0" role="link" aria-label="${esc(title)} öffnen">
+    <div class="card-head"><span class="chip">${icon(ic)}</span>
       <div class="grow"><h2>${esc(title)}</h2><div class="sub" data-sub>${sub}</div></div>${extraHead}
       <span class="card-go">${icon('arrowRight')}</span></div>
     <div class="card-body">${body}</div>
   </section>`;
 }
+
+const stat = (go, name, label, dot) => `<a class="card stat" href="#/${go}" data-stat="${name}" hidden><span class="stat-label"><i class="dot ${dot}"></i>${label}</span><span class="stat-value">0</span></a>`;
 
 export default {
   async mount(root, ctx) {
@@ -26,27 +28,33 @@ export default {
     const family = lsGet('fd-family', 'Familie');
 
     root.innerHTML = `
-      <header class="hero-head">
-        <div>
-          <div class="greet"><span data-greet>${greeting()}</span>, <span data-family>${esc(family)}</span></div>
-          <div class="date">${fmt.long(new Date())}</div>
-          <div class="loc">${icon('pin')} ${LOCATION.name}</div>
-        </div>
+      <header class="page-head">
+        <div class="titel"><div class="sub">${fmt.long(new Date())} · ${LOCATION.name}</div>
+          <h1><span data-greet>${greeting()}</span>, <span data-family>${esc(family)}</span></h1></div>
         <div class="clock" data-clock aria-label="Uhrzeit"></div>
       </header>
+      <div class="stats">
+        ${stat('kalender', 'termine', 'Termine heute', 'blue')}${stat('todo', 'todos', 'Offene To-dos', 'orange')}
+        ${stat('einkauf', 'einkauf', 'Einzukaufen', 'green')}${stat('packen', 'packen', 'Noch zu packen', 'purple')}
+      </div>
       <div class="grid">
-        ${card('wetter', 't-weather', 'weather', 'Wetter', LOCATION.name, skel, 's-5 c-weather')}
-        ${card('kalender', 't-cal', 'calendar', 'Heute', fmt.long(today), skel, 's-4 c-today')}
-        ${card('kalender', 't-cal', 'sparkle', 'Morgen', fmt.long(tomorrow), skel, 's-3 c-tomorrow')}
-        ${card('todo', 't-todo', 'todo', 'To-dos', '', skel, 's-4 c-todo', '<span class="badge" data-count hidden></span>')}
-        ${card('essen', 't-meals', 'meals', 'Essensplan', 'Heute & morgen', skel, 's-4 c-meals')}
-        ${card('einkauf', 't-shop', 'cart', 'Einkaufsliste', 'Bring!', skel, 's-4 c-shop', '<span class="badge" data-count hidden></span>')}
-        ${card('packen', 't-pack', 'pack', 'Packliste', '', '', 's-12 c-pack')}
+        ${card('wetter', 'weather', 'Wetter', LOCATION.name, skel, 's-5 c-weather betont')}
+        ${card('kalender', 'calendar', 'Heute', fmt.long(today), skel, 's-4 c-today')}
+        ${card('kalender', 'sparkle', 'Morgen', fmt.long(tomorrow), skel, 's-3 c-tomorrow')}
+        ${card('todo', 'todo', 'To-dos', '', skel, 's-4 c-todo', '<span class="badge" data-count hidden></span>')}
+        ${card('essen', 'meals', 'Essensplan', 'Heute & morgen', skel, 's-4 c-meals')}
+        ${card('einkauf', 'cart', 'Einkaufsliste', 'Bring!', skel, 's-4 c-shop', '<span class="badge" data-count hidden></span>')}
+        ${card('packen', 'pack', 'Packliste', '', '', 's-12 c-pack')}
       </div>`;
     root.querySelector('.c-pack').hidden = true; // erscheint erst, wenn es etwas zu packen gibt
-    [...root.querySelectorAll('.grid > .card')].forEach((c, i) => c.style.setProperty('--i', i + 1));
     const $ = s => root.querySelector(s);
     const body = s => $(s + ' .card-body');
+    /** Kennzahl oben setzen; ohne Wert (nicht eingerichtet) bleibt sie weg. */
+    const setStat = (name, value) => {
+      const el = $(`[data-stat="${name}"]`);
+      el.hidden = value === null;
+      if (value !== null) countTo(el.querySelector('.stat-value'), value);
+    };
 
     // Uhr
     const clock = $('[data-clock]');
@@ -61,8 +69,7 @@ export default {
 
     // Name der Familie
     api('/settings').then(s => {
-      lsSet('fd-family', s.familyName);
-      root.querySelector('[data-family]').textContent = s.familyName;
+      setFamily(s.familyName);
     }).catch(() => {});
 
     // ---- Wetter ----
@@ -72,7 +79,6 @@ export default {
         const w = await getWeather({ force });
         weatherData = w;
         const c = w.current, d = describe(c.weather_code, c.is_day), day = daily(w)[0];
-        document.documentElement.dataset.weather = d.base;
         body('.c-weather').innerHTML = `
           <div class="wx-now">${weatherIcon(d.type)}
             <div><div class="wx-temp">${round(c.temperature_2m)}<sup>°C</sup></div></div>
@@ -91,7 +97,6 @@ export default {
             <span class="wx-stat">${icon('droplet')}<b>${round(c.relative_humidity_2m)} %</b></span>
             <span class="wx-stat">${icon('uv')}UV <b>${round(day.uv)}</b></span>
           </div>`;
-        root.querySelectorAll('.c-weather .ic.inline').forEach(i => Object.assign(i.style, { width: '14px', height: '14px', verticalAlign: '-2px' }));
         renderTomorrowWeather();
       } catch (e) {
         body('.c-weather').innerHTML = errorBox('Wetter konnte nicht geladen werden.');
@@ -105,6 +110,7 @@ export default {
         calData = await cachedGet(`/calendar?from=${ymd(today)}&to=${ymd(addDays(today, 2))}`);
         const hint = calendarHint(calData);
         const list = eventsFor(calData.events, today);
+        setStat('termine', calData.configured ? list.length : null);
         const max = 5;
         body('.c-today').innerHTML = hint || (list.length
           ? `<div class="events">${list.slice(0, max).map((e, i) => eventRow(e, today, i)).join('')}</div>${list.length > max ? `<div class="more">+ ${list.length - max} weitere</div>` : ''}`
@@ -135,7 +141,6 @@ export default {
           ? `<div class="events">${list.slice(0, 4).map((e, i) => eventRow(e, tomorrow, i)).join('')}</div>${list.length > 4 ? `<div class="more">+ ${list.length - 4} weitere</div>` : ''}`
           : `<div class="empty">${icon('sparkle')}<span>Keine Termine – ein freier Tag.</span></div>`) : calendarHint(calData)}
         ${m?.dinner || m?.lunch ? `<div class="tm-sec">Essen morgen</div><div class="note" style="color:var(--text-2)">${icon('meals', 'inline')} ${esc([m.lunch, m.dinner].filter(Boolean).join(' · '))}</div>` : ''}`;
-      root.querySelectorAll('.c-tomorrow .ic.inline').forEach(i => Object.assign(i.style, { width: '15px', height: '15px', verticalAlign: '-2px' }));
       renderTomorrowWeather();
     }
 
@@ -146,10 +151,11 @@ export default {
       const done = todos.length - open.length;
       const cnt = $('.c-todo [data-count]');
       cnt.hidden = !open.length; cnt.textContent = open.length;
+      setStat('todos', open.length);
       $('.c-todo [data-sub]').textContent = todos.length ? `${done} von ${todos.length} erledigt` : 'Alles im Griff';
       body('.c-todo').innerHTML = `
         <form class="todo-add" data-add><input class="field" name="t" placeholder="Neue Aufgabe …" autocomplete="off" enterkeyhint="done" aria-label="Neue Aufgabe">
-          <button class="btn icon-btn primary t-todo" aria-label="Hinzufügen">${icon('plus')}</button></form>
+          <button class="btn icon-btn primary" aria-label="Hinzufügen">${icon('plus')}</button></form>
         <div class="mini-todo todo-list">${open.slice(0, 6).map((t, i) => `
           <div class="todo" data-id="${t.id}" style="--i:${i}">
             <button class="check sm" aria-label="Erledigt">${'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'}</button>
@@ -206,14 +212,15 @@ export default {
           body('.c-shop').innerHTML = LOCAL ? serverHint('Die Bring!-Liste') : `<div class="empty">${icon('link')}<span>Bring! ist noch nicht verbunden – <a href="#/einstellungen">jetzt verknüpfen</a>.</span></div>`;
           return;
         }
+        setStat('einkauf', b.purchase.length);
         cnt.hidden = !b.purchase.length; cnt.textContent = b.purchase.length;
         const max = 14;
         body('.c-shop').innerHTML = `
           <form class="todo-add" data-shop-add style="margin-bottom:12px"><input class="field" placeholder="Artikel hinzufügen …" autocomplete="off" enterkeyhint="done" aria-label="Artikel hinzufügen">
-            <button class="btn icon-btn primary t-shop" aria-label="Hinzufügen">${icon('plus')}</button></form>
+            <button class="btn icon-btn primary" aria-label="Hinzufügen">${icon('plus')}</button></form>
           ${b.purchase.length ? `<div class="shop-chips">${b.purchase.slice(0, max).map((it, i) =>
             `<span class="shop-chip" style="--i:${i}"><span class="em">${itemEmoji(it.name)}</span>${esc(it.name)}</span>`).join('')}
-            ${b.purchase.length > max ? `<span class="shop-chip" style="background:var(--fill-1);box-shadow:none">+${b.purchase.length - max}</span>` : ''}</div>`
+            ${b.purchase.length > max ? `<span class="shop-chip">+${b.purchase.length - max}</span>` : ''}</div>`
           : `<div class="empty">${icon('check')}<span>Die Einkaufsliste ist leer.</span></div>`}`;
       } catch (e) { body('.c-shop').innerHTML = errorBox(e.message); }
     }
@@ -233,6 +240,7 @@ export default {
         const { title, lists } = await cachedGet('/packing');
         const all = progress(lists.flatMap(l => l.items));
         $('.c-pack').hidden = !all.total;
+        setStat('packen', all.total ? all.open : null);
         $('.c-pack [data-sub]').textContent = [title, `${all.done} von ${all.total} gepackt`].filter(Boolean).join(' · ');
         body('.c-pack').innerHTML = `<div class="pack-mini">${lists.map((l, i) => {
           const p = progress(l.items);

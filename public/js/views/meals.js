@@ -14,16 +14,15 @@ export default {
 
     root.innerHTML = `
       ${pageHead({
-        title: 'Essensplan', sub: '<span data-range></span>', icon: 'meals', tone: 't-meals',
-        actions: `<button class="btn icon-btn glass shine" data-prev aria-label="Vorherige Woche">${icon('chevronLeft')}</button>
-          <button class="btn glass shine" data-today aria-label="Diese Woche">${icon('calendar')}<span>Diese Woche</span></button>
-          <button class="btn icon-btn glass shine" data-next aria-label="Nächste Woche">${icon('chevronRight')}</button>`,
+        title: 'Essensplan', sub: '<span data-range></span>', icon: 'meals',
+        actions: `<button class="btn icon-btn" data-prev aria-label="Vorherige Woche">${icon('chevronLeft')}</button>
+          <button class="btn" data-today aria-label="Diese Woche">${icon('calendar')}<span>Diese Woche</span></button>
+          <button class="btn icon-btn" data-next aria-label="Nächste Woche">${icon('chevronRight')}</button>`,
       })}
-      <section class="card glass" data-hero><div class="week" data-week></div>
+      <section class="card"><div class="week" data-week></div>
         <p class="hint" style="margin-top:14px">Tippe auf eine Mahlzeit zum Eintragen. Über ${icon('cart', 'inline')} kommen die Zutaten direkt auf die Bring!-Liste.</p>
       </section>
       <datalist id="meal-suggestions"></datalist>`;
-    root.querySelectorAll('.ic.inline').forEach(i => Object.assign(i.style, { width: '15px', height: '15px', verticalAlign: '-3px' }));
     const $ = s => root.querySelector(s);
 
     function render() {
@@ -34,7 +33,7 @@ export default {
       $('[data-week]').innerHTML = Array.from({ length: 7 }, (_, i) => {
         const d = addDays(week, i), key = ymd(d), m = meals[key] || {};
         const isToday = sameDay(d, today);
-        return `<div class="mday ${isToday ? 'today' : ''} soft" style="--i:${i}" data-date="${key}">
+        return `<div class="mday ${isToday ? 'today' : ''}" style="--i:${i}" data-date="${key}">
           <div class="dname"><b>${fmt.weekday(d)}</b><span>${fmt.dayMonth(d)}</span>${isToday ? '<span class="tag">Heute</span>' : ''}</div>
           ${SLOTS.map(([k, lbl, ic]) => `
             <div class="slot" role="button" tabindex="0" data-slot="${k}" aria-label="${lbl} am ${fmt.weekday(d)} bearbeiten">
@@ -86,10 +85,10 @@ export default {
     function ingredients(date, k) {
       const dish = meals[date]?.[k];
       const s = ctx.sheet(`
-        <h2><span class="chip t-shop">${icon('cart')}</span>Zutaten einkaufen</h2>
+        <h2><span class="chip">${icon('cart')}</span>Zutaten einkaufen</h2>
         <p class="hint">Für <b>${esc(dish)}</b> – ein Artikel pro Zeile oder durch Komma getrennt. Optional mit Menge nach einem Doppelpunkt, z. B. „Tomaten: 500 g“.</p>
         <textarea class="field" style="margin-top:12px" rows="6" autofocus placeholder="Nudeln&#10;Tomaten: 500 g&#10;Parmesan"></textarea>
-        <div class="foot"><button class="btn" data-close>Abbrechen</button><button class="btn primary t-shop" data-send>${icon('plus')}<span>Auf die Liste</span></button></div>`);
+        <div class="foot"><button class="btn" data-close>Abbrechen</button><button class="btn primary" data-send>${icon('plus')}<span>Auf die Liste</span></button></div>`);
       s.el.querySelector('[data-send]').onclick = async ev => {
         const items = s.el.querySelector('textarea').value.split(/[\n,]/).map(x => x.trim()).filter(Boolean).map(x => {
           const [name, ...spec] = x.split(':');
